@@ -18,6 +18,7 @@ claude-skills/
 | Skill | Command | Description |
 |-------|---------|-------------|
 | [make-svg](skills/make-svg/SKILL.md) | `/make-svg` | Convert a Mermaid `.mmd` file to a professionally styled, self-contained SVG |
+| [m365-eligibility-renew](skills/m365-eligibility-renew/SKILL.md) | `/m365-eligibility-renew` | Renew expired and expiring M365 eligibilities via M365 Pulse Identity Hub (Playwright) |
 
 ## Installing on a new machine
 
