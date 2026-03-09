@@ -155,6 +155,16 @@ If any node overflows:
 
 Common trigger: "hub" or "primary" nodes are given extra width for visual emphasis without checking the panel boundary. Always verify: `node_x + node_width < panel_x + panel_width - 12`.
 
+### External Node Placement (CRITICAL)
+Nodes defined **outside all subgraphs** (standalone nodes) must not overlap any panel boundary. Before placing them:
+
+1. Find the rightmost panel edge: `max_panel_right = max(panel_x + panel_width for all panels)`
+2. Place the external node's left edge at: `external_node_x = max_panel_right + 30` (minimum 30px gap)
+3. Widen the canvas to fit: `canvas_width = external_node_x + external_node_width + 40` (40px right margin)
+4. Update all edge endpoints that connect to the repositioned node.
+
+Apply the same logic vertically for diagrams where external nodes sit below panels.
+
 ### Edge Routing
 - Use cubic bezier curves (`C` path commands), not straight lines
 - Avoid routing edges through other nodes
@@ -248,6 +258,36 @@ Terminal nodes (start/end circles or stadiums):
 - Fill: `var(--node-terminal)`
 - Text: `var(--node-terminal-text)`
 - stroke: none
+
+### Cylinder Node Sizing (CRITICAL)
+Cylinder nodes (`[()]` in Mermaid) are drawn as a rect body with two ellipse caps. The text sits in the **interior safe zone** between the caps — the area not visually covered by the ellipses. Size the cylinder so the safe zone fits all text lines comfortably:
+
+```
+safe_zone_height = body_height - 2 * ry
+required_height  = (n_lines × line_height) + 2 × 12px  (12px top/bottom padding)
+→ body_height must satisfy: body_height ≥ required_height + 2 * ry
+```
+
+**Recommended defaults:**
+- `ry = 10` (flatter caps intrude less into the body)
+- `body_height ≥ 72px` for two-line labels (gives ~52px safe zone)
+- `body_height ≥ 48px` for single-line labels (gives ~28px safe zone)
+- Width: fit the longest text line + 32px horizontal padding; use at least 180px
+
+**SVG draw order for correct layering:**
+```xml
+<!-- 1. body rect -->
+<rect x="{x}" y="{body_top}" width="{w}" height="{body_h}" fill="..." stroke="..."/>
+<!-- 2. bottom cap (behind nothing, but draw before top so top overlaps it) -->
+<ellipse cx="{cx}" cy="{body_top + body_h}" rx="{rx}" ry="{ry}" fill="{slightly darker shade}" stroke="..."/>
+<!-- 3. top cap (drawn last so it sits visually on top of the body) -->
+<ellipse cx="{cx}" cy="{body_top}" rx="{rx}" ry="{ry}" fill="{lighter shade}" stroke="..."/>
+<!-- 4. text lines — positioned within the safe zone -->
+<text ... y="{body_top + ry + 12 + line_height}">Line 1</text>
+<text ... y="{body_top + ry + 12 + line_height * 2 + gap}">Line 2</text>
+```
+
+Text y-positions must satisfy: `body_top + ry + padding ≤ text_baseline ≤ body_top + body_h - ry - padding`.
 
 ### Drop Shadow Filter
 Always include this `<defs>` block in the SVG:
@@ -362,3 +402,5 @@ Before writing the file, verify:
 - [ ] **Every node's right edge ≤ its panel's right edge − 12px** (containment check)
 - [ ] **Every node's left edge ≥ its panel's left edge + 12px**
 - [ ] After any node width change, all edge endpoints referencing that node's boundary are updated
+- [ ] **Standalone (external) nodes left edge ≥ rightmost panel right edge + 30px** — no overlap with any panel boundary
+- [ ] **Cylinder safe zone** = `body_height − 2×ry` is large enough for all text lines (≥ 72px body height for two-line labels)
